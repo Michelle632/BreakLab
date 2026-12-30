@@ -115,6 +115,25 @@ describe("/assign", () => {
     expect(api.reply.mock.calls[0][1].split("\n").at(-1)).toBe(starLine);
   });
 
+  it.each(["learner", "LeArNeR"])(
+    "skips slot lookup and writes when %s repeats /assign",
+    async (login) => {
+      const api = setup();
+      api.getIssue.mockResolvedValue({
+        ...open,
+        assignees: [{ login }],
+      });
+      await handleAssignment(event, api);
+      expect(api.reply).toHaveBeenCalledExactlyOnceWith(
+        23,
+        "You’re already assigned to this issue.\n\n" + starLine,
+      );
+      expect(api.listAssigned).not.toHaveBeenCalled();
+      expect(api.assign).not.toHaveBeenCalled();
+      expect(api.unassign).not.toHaveBeenCalled();
+    },
+  );
+
   it("keeps the existing assignee when someone else requests the issue", async () => {
     const api = setup();
     api.getIssue.mockResolvedValue({
